@@ -1343,11 +1343,12 @@
 
     form.addEventListener('submit', async function (event) {
       event.preventDefault();
-
       const button = form.querySelector('button[type="submit"]');
       const status = document.getElementById('form-status');
       const isHebrew = document.documentElement.lang === 'he';
       const originalButtonHTML = button.innerHTML;
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 15000);
 
       status.style.display = 'none';
       status.textContent = '';
@@ -1356,12 +1357,17 @@
       button.textContent = isHebrew ? 'שולח...' : 'Submitting...';
 
       try {
+        const payload = Object.fromEntries(new FormData(form).entries());
+        payload._url = window.location.href;
         const response = await fetch(form.action, {
           method: 'POST',
-          body: new FormData(form),
-          headers: { 'Accept': 'application/json' }
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json'
+          },
+          body: JSON.stringify(payload),
+          signal: controller.signal
         });
-
         const result = await response.json();
 
         if (!response.ok || !result ||
@@ -1374,14 +1380,17 @@
           ? 'תודה שהצטרפתם! הפרטים נשלחו בהצלחה. ניצור איתכם קשר בקרוב.'
           : 'Thank you for joining! Your details have been submitted successfully. We’ll be in touch soon.';
         status.style.color = '#a8e6c5';
-
       } catch (error) {
         status.textContent = isHebrew
-          ? 'משהו השתבש בשליחת הטופס. אנא נסו שוב.'
-          : 'Something went wrong. Please try again.';
+          ? (error.name === 'AbortError'
+              ? 'השליחה מתעכבת ולא ניתן לאשר אם הפרטים התקבלו. אנא בדקו את האימייל לפני ניסיון נוסף.'
+              : 'משהו השתבש בשליחת הטופס. אנא נסו שוב.')
+          : (error.name === 'AbortError'
+              ? 'The request timed out, so we could not confirm whether it was received. Please check your email before trying again.'
+              : 'Something went wrong. Please try again.');
         status.style.color = '#ffb3a7';
-
       } finally {
+        clearTimeout(timeout);
         status.style.display = 'block';
         button.disabled = false;
         button.style.opacity = '1';
