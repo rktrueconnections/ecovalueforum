@@ -1098,8 +1098,8 @@
         <span class="he">הצטרפו לפורום כדי לשמוע על מפגשים עתידיים, הזדמנויות והתפתחויות ברחבי הקהילה.</span>
       </p>
 
-      <form class="form" action="https://formsubmit.co/71c373bd4746247d218c865f0eb6e64d" method="POST">
-        <input type="hidden" name="_next" value="https://ecovalueforum.com/thank-you.html">
+      <form class="form" id="join-form" action="https://formsubmit.co/ajax/71c373bd4746247d218c865f0eb6e64d" method="POST">
+        <input type="hidden" name="_captcha" value="false">
         <input type="hidden" name="_subject" value="New EcoValue Forum Member">
         <input type="hidden" name="_template" value="table">
         <input type="text" name="_honey" tabindex="-1" autocomplete="off" style="display:none">
@@ -1164,6 +1164,232 @@
           <span class="he">הצטרפו לפורום ←</span>
         </button>
 
+        <p id="form-status" role="status" aria-live="polite" style="display:none; margin-top:20px;"></p>
+
         <p class="privacy-note">
           <span class="en">Your information will only be used to contact you about EcoValue Forum activities.</span>
-          <span class="he">הפרטים שלכם ישמשו אך ורק ליצירת קשר בנוגע לפ
+          <span class="he">הפרטים שלכם ישמשו אך ורק ליצירת קשר בנוגע לפעילויות פורום אקו-וליו.</span>
+        </p>
+
+      </form>
+
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="container footer-inner">
+    <div>
+      <span class="en">© 2026 EcoValue Forum · Israel</span>
+      <span class="he">© 2026 פורום אקו-וליו · ישראל</span>
+    </div>
+    <div>
+      <span class="en">Environmental value through economic value.</span>
+      <span class="he">ערך סביבתי דרך ערך כלכלי.</span>
+    </div>
+  </div>
+</footer>
+
+<script id="luma-checkout" src="https://embed.lu.ma/checkout-button.js"></script>
+
+<script>
+
+  // Mobile Menu Logic
+
+  const mobileToggle = document.querySelector('.mobile-menu-toggle');
+  const nav = document.getElementById('main-nav');
+
+  mobileToggle.addEventListener('click', () => {
+    nav.classList.toggle('is-open');
+    const isExpanded = nav.classList.contains('is-open');
+    mobileToggle.setAttribute('aria-expanded', isExpanded);
+  });
+
+  document.querySelectorAll('#main-nav a').forEach(link => {
+    link.addEventListener('click', () => {
+      nav.classList.remove('is-open');
+      mobileToggle.setAttribute('aria-expanded', 'false');
+    });
+  });
+
+
+  // Language & URL Query Logic
+
+  function updateUIElements(lang) {
+
+    const isHe = lang === 'he';
+
+    const langBtn = document.getElementById('lang-btn');
+
+    if (langBtn) {
+      langBtn.textContent = isHe ? 'English' : 'עברית';
+      langBtn.setAttribute(
+        'aria-label',
+        isHe ? 'Switch to English' : 'עברית'
+      );
+    }
+
+    if (mobileToggle) {
+      mobileToggle.setAttribute(
+        'aria-label',
+        isHe
+          ? mobileToggle.dataset.heLabel
+          : mobileToggle.dataset.enLabel
+      );
+    }
+
+    const textArea = document.getElementById('interest');
+
+    if (textArea) {
+      textArea.placeholder = isHe
+        ? "ספרו לנו בקצרה על העשייה שלכם."
+        : "Tell us briefly about your work or interest.";
+    }
+
+    const roleSelect = document.getElementById('role');
+
+    if (roleSelect) {
+
+      if (isHe) {
+
+        roleSelect.options[0].text = "בחרו אפשרות";
+        roleSelect.options[1].text = "טכנולוגיה / סטארטאפ";
+        roleSelect.options[2].text = "תעשייה";
+        roleSelect.options[3].text = "יזמות / עסקים";
+        roleSelect.options[4].text = "השקעות";
+        roleSelect.options[5].text = "ממשלה / מדיניות";
+        roleSelect.options[6].text = "מחקר / אקדמיה";
+        roleSelect.options[7].text = "אחר";
+
+      } else {
+
+        roleSelect.options[0].text = "Please select";
+        roleSelect.options[1].text = "Technology / Startup";
+        roleSelect.options[2].text = "Industry";
+        roleSelect.options[3].text = "Entrepreneur / Business";
+        roleSelect.options[4].text = "Investor";
+        roleSelect.options[5].text = "Government / Policy";
+        roleSelect.options[6].text = "Research / Academia";
+        roleSelect.options[7].text = "Other";
+
+      }
+    }
+  }
+
+
+  function toggleLanguage() {
+
+    const html = document.documentElement;
+    const currentLang = html.getAttribute('lang');
+
+    const newLang =
+      currentLang === 'en'
+        ? 'he'
+        : 'en';
+
+    const newDir =
+      newLang === 'he'
+        ? 'rtl'
+        : 'ltr';
+
+    html.setAttribute('lang', newLang);
+    html.setAttribute('dir', newDir);
+
+    const url = new URL(window.location);
+
+    if (newLang === 'he') {
+      url.searchParams.set('lang', 'he');
+    } else {
+      url.searchParams.delete('lang');
+    }
+
+    window.history.pushState({}, '', url);
+
+    localStorage.setItem('ecoValueLang', newLang);
+
+    updateUIElements(newLang);
+  }
+
+
+  document.addEventListener('DOMContentLoaded', () => {
+
+    const params = new URLSearchParams(window.location.search);
+    const urlLang = params.get('lang');
+    const savedLang = localStorage.getItem('ecoValueLang');
+
+    const activeLang =
+      urlLang === 'he' ||
+      (!urlLang && savedLang === 'he')
+        ? 'he'
+        : 'en';
+
+    if (activeLang === 'he') {
+      document.documentElement.setAttribute('lang', 'he');
+      document.documentElement.setAttribute('dir', 'rtl');
+    }
+
+    updateUIElements(activeLang);
+
+  });
+
+</script>
+
+<script>
+  // Submit the Join form asynchronously, without leaving the website.
+  document.addEventListener('DOMContentLoaded', function () {
+    const form = document.getElementById('join-form');
+    if (!form) return;
+
+    form.addEventListener('submit', async function (event) {
+      event.preventDefault();
+
+      const button = form.querySelector('button[type="submit"]');
+      const status = document.getElementById('form-status');
+      const isHebrew = document.documentElement.lang === 'he';
+      const originalButtonHTML = button.innerHTML;
+
+      status.style.display = 'none';
+      status.textContent = '';
+      button.disabled = true;
+      button.style.opacity = '0.65';
+      button.textContent = isHebrew ? 'שולח...' : 'Submitting...';
+
+      try {
+        const response = await fetch(form.action, {
+          method: 'POST',
+          body: new FormData(form),
+          headers: { 'Accept': 'application/json' }
+        });
+
+        const result = await response.json();
+
+        if (!response.ok || !result ||
+            !(result.success === true || result.success === 'true')) {
+          throw new Error('Form submission was not confirmed.');
+        }
+
+        form.reset();
+        status.textContent = isHebrew
+          ? 'תודה שהצטרפתם! הפרטים נשלחו בהצלחה. ניצור איתכם קשר בקרוב.'
+          : 'Thank you for joining! Your details have been submitted successfully. We’ll be in touch soon.';
+        status.style.color = '#a8e6c5';
+
+      } catch (error) {
+        status.textContent = isHebrew
+          ? 'משהו השתבש בשליחת הטופס. אנא נסו שוב.'
+          : 'Something went wrong. Please try again.';
+        status.style.color = '#ffb3a7';
+
+      } finally {
+        status.style.display = 'block';
+        button.disabled = false;
+        button.style.opacity = '1';
+        button.innerHTML = originalButtonHTML;
+      }
+    });
+  });
+</script>
+
+</body>
+</html>
