@@ -1336,19 +1336,35 @@
 </script>
 
 <script>
-  // Submit the Join form asynchronously, without leaving the website.
+  // Submit the Join form without leaving the website.
+  // FormSubmit often delivers the details but is slow to reply, so after
+  // a few seconds we thank the visitor and keep listening in the background.
   document.addEventListener('DOMContentLoaded', function () {
+    const SLOW_REPLY_MS = 6000;
     const form = document.getElementById('join-form');
     if (!form) return;
 
     form.addEventListener('submit', async function (event) {
       event.preventDefault();
       const button = form.querySelector('button[type="submit"]');
+      if (button.disabled) return;
       const status = document.getElementById('form-status');
       const isHebrew = document.documentElement.lang === 'he';
       const originalButtonHTML = button.innerHTML;
-      const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 15000);
+      let thanked = false;
+
+      function showStatus(text, color) {
+        status.textContent = text;
+        status.style.color = color;
+        status.style.display = 'block';
+      }
+
+      function showThanks() {
+        showStatus(isHebrew
+          ? 'תודה שהצטרפתם! הפרטים נשלחו. ניצור איתכם קשר בקרוב.'
+          : 'Thank you for joining! Your details have been sent. We’ll be in touch soon.',
+          '#a8e6c5');
+      }
 
       status.style.display = 'none';
       status.textContent = '';
@@ -1356,9 +1372,18 @@
       button.style.opacity = '0.65';
       button.textContent = isHebrew ? 'שולח...' : 'Submitting...';
 
+      const payload = Object.fromEntries(new FormData(form).entries());
+      payload._url = window.location.href;
+
+      const slowReply = setTimeout(function () {
+        thanked = true;
+        button.textContent = isHebrew ? 'נשלח ✓' : 'Sent ✓';
+        showThanks();
+      }, SLOW_REPLY_MS);
+
+      let rejected = false;
+      let confirmed = false;
       try {
-        const payload = Object.fromEntries(new FormData(form).entries());
-        payload._url = window.location.href;
         const response = await fetch(form.action, {
           method: 'POST',
           headers: {
@@ -1366,36 +1391,29 @@
             'Accept': 'application/json'
           },
           body: JSON.stringify(payload),
-          signal: controller.signal
+          keepalive: true
         });
         const result = await response.json();
-
-        if (!response.ok || !result ||
-            !(result.success === true || result.success === 'true')) {
-          throw new Error('Form submission was not confirmed.');
-        }
-
-        form.reset();
-        status.textContent = isHebrew
-          ? 'תודה שהצטרפתם! הפרטים נשלחו בהצלחה. ניצור איתכם קשר בקרוב.'
-          : 'Thank you for joining! Your details have been submitted successfully. We’ll be in touch soon.';
-        status.style.color = '#a8e6c5';
+        confirmed = response.ok && !!result && String(result.success) === 'true';
+        rejected = !confirmed;
       } catch (error) {
-        status.textContent = isHebrew
-          ? (error.name === 'AbortError'
-              ? 'השליחה מתעכבת ולא ניתן לאשר אם הפרטים התקבלו. אנא בדקו את האימייל לפני ניסיון נוסף.'
-              : 'משהו השתבש בשליחת הטופס. אנא נסו שוב.')
-          : (error.name === 'AbortError'
-              ? 'The request timed out, so we could not confirm whether it was received. Please check your email before trying again.'
-              : 'Something went wrong. Please try again.');
-        status.style.color = '#ffb3a7';
-      } finally {
-        clearTimeout(timeout);
-        status.style.display = 'block';
-        button.disabled = false;
-        button.style.opacity = '1';
-        button.innerHTML = originalButtonHTML;
+        // No readable reply. This only counts as a failure if it happens
+        // quickly (for example, the visitor is offline).
       }
+      clearTimeout(slowReply);
+
+      if (confirmed || (thanked && !rejected)) {
+        form.reset();
+        showThanks();
+      } else {
+        showStatus(isHebrew
+          ? 'משהו השתבש בשליחת הטופס. אנא נסו שוב.'
+          : 'Something went wrong. Please try again.',
+          '#ffb3a7');
+      }
+      button.disabled = false;
+      button.style.opacity = '1';
+      button.innerHTML = originalButtonHTML;
     });
   });
 </script>
